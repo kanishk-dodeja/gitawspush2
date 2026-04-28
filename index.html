@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AquaAnalytics — Water Quality Intelligence Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fraunces:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f8ff;--bg2:#e3f4fb;--bg3:#d0edf8;
+  --card:#ffffff;--card2:#f7fcff;
+  --border:#b3d9ef;--border2:#7bbfdf;
+  --teal:#0891b2;--teal2:#0e7490;--teal3:#22d3ee;
+  --blue:#2563eb;--amber:#d97706;--red:#dc2626;--orange:#ea580c;
+  --accent:#06b6d4;--accent2:#0284c7;
+  --txt:#0c2d3f;--txt2:#2d6a8a;--txt3:#5e9ab5;
+  --excellent:#059669;--good:#2563eb;--fair:#d97706;--marginal:#ea580c;--poor:#dc2626;
+  --wave1:rgba(8,145,178,0.07);--wave2:rgba(6,182,212,0.12);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;background-image:radial-gradient(ellipse at 80% 0%,rgba(6,182,212,0.13) 0%,transparent 60%),radial-gradient(ellipse at 10% 90%,rgba(37,99,235,0.08) 0%,transparent 55%)}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(255,255,255,0.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 16px rgba(8,145,178,0.09)}
+.nav-brand{font-family:'Fraunces',serif;font-size:20px;color:var(--teal);letter-spacing:-0.5px}
+.nav-brand span{color:var(--txt);font-style:italic}
+.nav-links{display:flex;gap:4px}
+.nav-link{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--txt2);transition:all .2s;font-family:inherit}
+.nav-link:hover,.nav-link.active{background:rgba(8,145,178,0.1);color:var(--teal)}
+.nav-right{display:flex;gap:8px;align-items:center}
+.nav-badge{background:rgba(6,182,212,0.14);border:1px solid rgba(8,145,178,0.3);color:var(--teal);font-size:11px;padding:3px 10px;border-radius:20px}
+
+/* PAGES */
+.page{display:none;padding-top:60px;min-height:100vh}
+.page.active{display:block}
+
+/* HERO */
+.hero{padding:60px 40px 40px;position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(6,182,212,0.08) 0%,rgba(37,99,235,0.05) 100%)}
+.hero::before{content:'';position:absolute;top:-100px;right:-100px;width:500px;height:500px;background:radial-gradient(circle,rgba(6,182,212,0.15) 0%,transparent 70%);pointer-events:none}
+.hero::after{content:'💧';position:absolute;bottom:20px;right:60px;font-size:80px;opacity:0.07;pointer-events:none}
+.hero-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(8,145,178,0.12);border:1px solid rgba(8,145,178,0.3);color:var(--teal);font-size:12px;font-weight:500;padding:5px 14px;border-radius:20px;margin-bottom:20px}
+.hero-tag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--teal);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.hero-title{font-family:'Fraunces',serif;font-size:48px;line-height:1.1;color:var(--txt);max-width:700px}
+.hero-title em{color:var(--teal);font-style:italic}
+.hero-desc{font-size:16px;color:var(--txt2);max-width:560px;margin-top:16px;line-height:1.7;font-weight:300}
+.hero-stats{display:flex;gap:40px;margin-top:36px;flex-wrap:wrap}
+.hero-stat-val{font-size:32px;font-weight:700;color:var(--teal)}
+.hero-stat-label{font-size:12px;color:var(--txt3);margin-top:2px;font-weight:400}
+
+/* FILTER BAR */
+.filter-bar{background:rgba(255,255,255,0.8);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:16px 40px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;position:sticky;top:60px;z-index:99;backdrop-filter:blur(10px)}
+.filter-group{display:flex;align-items:center;gap:8px}
+.filter-label{font-size:11px;color:var(--txt3);font-weight:600;text-transform:uppercase;letter-spacing:.8px;white-space:nowrap}
+.chip-group{display:flex;gap:4px;flex-wrap:wrap}
+.chip{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--txt2);font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;font-family:inherit}
+.chip:hover{border-color:var(--teal2);color:var(--teal)}
+.chip.active{background:rgba(8,145,178,0.12);border-color:var(--teal);color:var(--teal)}
+.chip.china.active{background:rgba(220,38,38,.1);border-color:#dc2626;color:#dc2626}
+.chip.canada.active{background:rgba(37,99,235,.1);border-color:#2563eb;color:#2563eb}
+.chip.ireland.active{background:rgba(5,150,105,.1);border-color:#059669;color:#059669}
+.fsel{padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--txt);font-size:12px;font-family:inherit;outline:none;cursor:pointer}
+.fsel:focus{border-color:var(--teal2)}
+.divider{width:1px;height:28px;background:var(--border)}
+
+/* SECTION */
+.section{padding:32px 40px}
+.sec-head{margin-bottom:24px}
+.sec-title{font-family:'Fraunces',serif;font-size:22px;color:var(--txt);font-style:italic}
+.sec-sub{font-size:13px;color:var(--txt3);margin-top:4px}
+
+/* CARDS */
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;overflow:hidden;transition:all .2s;box-shadow:0 2px 10px rgba(8,145,178,0.07)}
+.kpi-card:hover{border-color:var(--border2);box-shadow:0 4px 20px rgba(8,145,178,0.13);transform:translateY(-1px)}
+.kpi-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px}
+.kpi-card.k-china::after{background:linear-gradient(90deg,#dc2626,#ea580c)}
+.kpi-card.k-canada::after{background:linear-gradient(90deg,#2563eb,#6366f1)}
+.kpi-card.k-ireland::after{background:linear-gradient(90deg,#059669,#0891b2)}
+.kpi-card.k-all::after{background:linear-gradient(90deg,#0891b2,#2563eb,#d97706)}
+.kpi-icon{font-size:24px;margin-bottom:10px}
+.kpi-val{font-size:28px;font-weight:700;color:var(--txt)}
+.kpi-label{font-size:11px;color:var(--txt3);margin-top:4px;text-transform:uppercase;letter-spacing:.6px}
+.kpi-sub{font-size:12px;color:var(--txt2);margin-top:6px}
+.kpi-trend{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:10px;margin-top:6px}
+.kpi-trend.good{background:rgba(5,150,105,.12);color:var(--excellent)}
+.kpi-trend.warn{background:rgba(217,119,6,.12);color:var(--fair)}
+.kpi-trend.bad{background:rgba(220,38,38,.12);color:var(--poor)}
+
+/* CHART CARD */
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:0 2px 10px rgba(8,145,178,0.06)}
+.chart-card.full{grid-column:1/-1}
+.cc-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.cc-title{font-size:14px;font-weight:600;color:var(--txt)}
+.cc-sub{font-size:11px;color:var(--txt3);margin-top:3px}
+.cc-badge{font-size:10px;padding:3px 8px;border-radius:10px;background:rgba(8,145,178,0.1);color:var(--teal);border:1px solid rgba(8,145,178,0.2)}
+.chart-wrap{position:relative}
+
+/* WQI BARS */
+.wqi-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.wqi-label{font-size:12px;font-weight:600;color:var(--txt2);min-width:72px}
+.wqi-track{flex:1;height:26px;background:rgba(0,0,0,.04);border-radius:6px;overflow:hidden;display:flex;border:1px solid var(--border)}
+.wqi-seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:rgba(255,255,255,.95);transition:all .4s}
+.wqi-pct{font-size:11px;color:var(--txt3);min-width:34px;text-align:right}
+
+/* SAFETY TABLE */
+.safety-table{width:100%;border-collapse:collapse}
+.safety-table th{font-size:11px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.7px;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border)}
+.safety-table td{padding:12px 14px;font-size:13px;border-bottom:1px solid rgba(179,217,239,0.4);vertical-align:middle}
+.safety-table tr:last-child td{border-bottom:none}
+.safety-table tr:hover td{background:rgba(8,145,178,0.03)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:600}
+.badge.excellent{background:rgba(5,150,105,.12);color:#059669;border:1px solid rgba(5,150,105,.3)}
+.badge.good{background:rgba(37,99,235,.12);color:#2563eb;border:1px solid rgba(37,99,235,.3)}
+.badge.fair{background:rgba(217,119,6,.12);color:#d97706;border:1px solid rgba(217,119,6,.3)}
+.badge.marginal{background:rgba(234,88,12,.12);color:#ea580c;border:1px solid rgba(234,88,12,.3)}
+.badge.poor{background:rgba(220,38,38,.12);color:#dc2626;border:1px solid rgba(220,38,38,.3)}
+.threshold-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:1px;margin-top:4px}
+.tb-seg{height:100%;border-radius:2px}
+.val-indicator{display:flex;align-items:center;gap:6px}
+.val-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ANALYSIS PAGE */
+.analysis-grid{display:grid;grid-template-columns:320px 1fr;gap:20px;padding:28px 40px}
+.analysis-sidebar{display:flex;flex-direction:column;gap:12px}
+.param-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s;box-shadow:0 1px 6px rgba(8,145,178,0.05)}
+.param-card:hover,.param-card.active{border-color:var(--teal);background:rgba(8,145,178,0.05);box-shadow:0 2px 12px rgba(8,145,178,0.12)}
+.param-card.active .pc-name{color:var(--teal)}
+.pc-name{font-size:14px;font-weight:600;color:var(--txt);margin-bottom:4px}
+.pc-unit{font-size:11px;color:var(--txt3)}
+.pc-mini-bars{display:flex;gap:3px;margin-top:8px;align-items:flex-end;height:24px}
+.pc-mini-bar{flex:1;border-radius:2px;min-height:3px;transition:height .3s}
+.analysis-main{display:flex;flex-direction:column;gap:16px}
+.analysis-hero-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;box-shadow:0 2px 10px rgba(8,145,178,0.07)}
+.ahc-title{font-family:'Fraunces',serif;font-size:20px;color:var(--txt);font-style:italic;margin-bottom:4px}
+.ahc-sub{font-size:12px;color:var(--txt3);margin-bottom:20px}
+
+/* GAUGE */
+.gauge-row{display:flex;gap:20px;flex-wrap:wrap}
+.gauge-item{flex:1;min-width:160px;background:var(--bg2);border-radius:12px;padding:16px;border:1px solid var(--border)}
+.gauge-country{font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.gauge-val{font-size:26px;font-weight:700;margin-bottom:4px}
+.gauge-bar{height:6px;background:rgba(0,0,0,.07);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.gauge-fill{height:100%;border-radius:3px;transition:width .6s ease}
+.gauge-status{font-size:11px;font-weight:600}
+.gauge-safe{font-size:10px;color:var(--txt3);margin-top:2px}
+
+/* THRESHOLD VISUAL */
+.thresh-visual{margin-top:16px}
+.thresh-label{font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:8px}
+.thresh-scale{position:relative;height:32px;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#059669 0%,#2563eb 25%,#d97706 50%,#ea580c 75%,#dc2626 100%)}
+.thresh-markers{position:relative;height:20px;margin-top:4px}
+.thresh-marker{position:absolute;transform:translateX(-50%);text-align:center}
+.tm-line{width:1px;height:8px;background:var(--txt3);margin:0 auto 2px}
+.tm-label{font-size:9px;color:var(--txt3);white-space:nowrap}
+.thresh-needle{position:absolute;top:0;width:3px;height:32px;background:#0c2d3f;border-radius:2px;transform:translateX(-50%);transition:left .6s ease;box-shadow:0 0 8px rgba(0,0,0,0.3)}
+.thresh-needle::after{content:'▼';position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:10px;color:#0c2d3f}
+
+/* INSIGHT CARDS */
+.insight-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;border-left:3px solid;box-shadow:0 1px 6px rgba(8,145,178,0.05)}
+.insight-card.ic-good{border-left-color:var(--excellent)}
+.insight-card.ic-warn{border-left-color:var(--fair)}
+.insight-card.ic-bad{border-left-color:var(--poor)}
+.insight-card.ic-info{border-left-color:var(--blue)}
+.ic-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ic-icon{font-size:16px}
+.ic-title{font-size:13px;font-weight:600;color:var(--txt)}
+.ic-text{font-size:12px;color:var(--txt2);line-height:1.7}
+.ic-tags{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.ic-tag{font-size:10px;padding:2px 8px;border-radius:8px;background:rgba(8,145,178,0.07);color:var(--txt3);border:1px solid var(--border)}
+
+/* COMPARISON PAGE */
+.compare-wrap{padding:28px 40px}
+.compare-controls{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.radar-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+
+/* TABS */
+.tab-bar{display:flex;gap:4px;margin-bottom:20px;background:var(--bg2);padding:5px;border-radius:10px;border:1px solid var(--border);width:fit-content}
+.tab-btn{padding:7px 18px;border-radius:7px;border:none;background:none;color:var(--txt2);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .2s}
+.tab-btn.active{background:var(--card);color:var(--teal);box-shadow:0 1px 6px rgba(8,145,178,0.1)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* LEGEND */
+.legend-h{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--txt2)}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* TOOLTIP custom */
+.custom-tooltip{position:fixed;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:12px;color:var(--txt);pointer-events:none;z-index:9999;display:none;max-width:240px;line-height:1.6;box-shadow:0 4px 16px rgba(8,145,178,0.15)}
+
+/* SAFETY PAGE */
+.safety-hero{background:linear-gradient(135deg,rgba(8,145,178,0.08),rgba(37,99,235,0.06));border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:20px}
+.safety-hero-title{font-family:'Fraunces',serif;font-size:24px;color:var(--txt);font-style:italic;margin-bottom:8px}
+.safety-hero-sub{font-size:13px;color:var(--txt2);line-height:1.7;max-width:700px}
+.param-analysis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.pag-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;transition:all .2s;box-shadow:0 1px 8px rgba(8,145,178,0.05)}
+.pag-card:hover{border-color:var(--border2);box-shadow:0 3px 16px rgba(8,145,178,0.1)}
+.pag-name{font-size:15px;font-weight:700;color:var(--txt);margin-bottom:2px}
+.pag-unit{font-size:11px;color:var(--txt3);margin-bottom:14px}
+.pag-thresh{margin-bottom:14px}
+.pag-thresh-title{font-size:11px;color:var(--txt3);font-weight:500;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.thresh-row{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-radius:6px;margin-bottom:4px}
+.thresh-row.t-exc{background:rgba(5,150,105,.08)}
+.thresh-row.t-good{background:rgba(37,99,235,.08)}
+.thresh-row.t-fair{background:rgba(217,119,6,.08)}
+.thresh-row.t-marg{background:rgba(234,88,12,.08)}
+.thresh-row.t-poor{background:rgba(220,38,38,.08)}
+.tr-label{font-size:12px;font-weight:600}
+.tr-range{font-size:12px;font-family:monospace}
+.country-vals{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.cv-item{flex:1;min-width:90px;background:var(--bg2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)}
+.cv-flag{font-size:13px;margin-bottom:3px}
+.cv-avg{font-size:16px;font-weight:700}
+.cv-status-text{font-size:10px;margin-top:2px;font-weight:600}
+
+/* PREDICTION TABLE */
+.pred-section{padding:32px 40px;padding-top:0}
+.pred-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px}
+.pred-title-block .sec-title{margin-bottom:0}
+.pred-badge{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(8,145,178,0.12),rgba(37,99,235,0.1));border:1px solid rgba(8,145,178,0.3);color:var(--teal);font-size:11px;font-weight:600;padding:6px 14px;border-radius:20px}
+.pred-table-wrap{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 3px 16px rgba(8,145,178,0.08)}
+.pred-table{width:100%;border-collapse:collapse}
+.pred-table thead{background:linear-gradient(135deg,rgba(8,145,178,0.1),rgba(37,99,235,0.07))}
+.pred-table th{padding:13px 16px;font-size:11px;font-weight:700;color:var(--teal2);text-transform:uppercase;letter-spacing:.8px;text-align:left;border-bottom:2px solid var(--border)}
+.pred-table td{padding:13px 16px;font-size:13px;color:var(--txt);border-bottom:1px solid rgba(179,217,239,0.35);vertical-align:middle}
+.pred-table tr:last-child td{border-bottom:none}
+.pred-table tr:hover td{background:rgba(8,145,178,0.03)}
+.pred-country{display:flex;align-items:center;gap:8px;font-weight:600}
+.pred-flag{font-size:18px}
+.pred-val{font-weight:700;font-size:14px}
+.pred-trend{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 9px;border-radius:10px;font-weight:600}
+.pred-trend.up{background:rgba(220,38,38,.1);color:#dc2626}
+.pred-trend.down{background:rgba(5,150,105,.1);color:#059669}
+.pred-trend.stable{background:rgba(8,145,178,.1);color:var(--teal)}
+.pred-note{font-size:11px;color:var(--txt3);margin-top:12px;padding:10px 14px;background:rgba(8,145,178,0.05);border-radius:8px;border:1px solid var(--border);line-height:1.6}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:repeat(2,1fr)}
+  .analysis-grid{grid-template-columns:1fr}
+  .radar-row{grid-template-columns:1fr}
+  .hero-title{font-size:32px}
+  nav,.filter-bar,.section,.compare-wrap,.analysis-grid,.pred-section{padding-left:20px;padding-right:20px}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">Aqua<span>Analytics</span></div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="nav-link" onclick="showPage('analysis',this)">Analysis</button>
+    <button class="nav-link" onclick="showPage('safety',this)">Safety Thresholds</button>
+    <button class="nav-link" onclick="showPage('compare',this)">Compare</button>
+    <button class="nav-link" onclick="showPage('predictions',this)">🔮 Predictions</button>
+  </div>
+  <div class="nav-right">
+    <span class="nav-badge">● Live Data</span>
+  </div>
+</nav>
+
+<!-- ===================== DASHBOARD PAGE ===================== -->
+<div class="page active" id="page-dashboard">
+
+  <div class="hero">
+    <div class="hero-tag">Water Quality Intelligence Platform</div>
+    <h1 class="hero-title">Analysing <em>water quality</em> across three nations</h1>
+    <p class="hero-desc">Real-time pollutant monitoring, safety classification, and cross-country comparison using CCME Water Quality Index across China, Canada & Ireland.</p>
+    <div class="hero-stats">
+      <div><div class="hero-stat-val" id="hs-total">284,965</div><div class="hero-stat-label">Total Observations</div></div>
+      <div><div class="hero-stat-val" id="hs-excellent">—</div><div class="hero-stat-label">Excellent Readings</div></div>
+      <div><div class="hero-stat-val" id="hs-poor">—</div><div class="hero-stat-label">Poor Readings</div></div>
+      <div><div class="hero-stat-val" id="hs-avg">—</div><div class="hero-stat-label">Avg CCME Score</div></div>
+    </div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <span class="filter-label">Country</span>
+      <div class="chip-group" id="countryChips">
+        <button class="chip active" onclick="toggleCountry('all',this)">All</button>
+        <button class="chip china" onclick="toggleCountry('china',this)">🇨🇳 China</button>
+        <button class="chip canada" onclick="toggleCountry('canada',this)">🇨🇦 Canada</button>
+        <button class="chip ireland" onclick="toggleCountry('ireland',this)">🇮🇪 Ireland</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="filter-group">
+      <span class="filter-label">Pollutant</span>
+      <select class="fsel" id="mainPollutant" onchange="updateAll()">
+        <option value="ammonia">Ammonia</option>
+        <option value="bod">BOD</option>
+        <option value="do">Dissolved Oxygen</option>
+        <option value="phosphate">Orthophosphate</option>
+        <option value="nitrogen">Nitrogen</option>
+        <option value="nitrate">Nitrate</option>
+      </select>
+    </div>
+    <div class="divider"></div>
+    <div class="filter-group">
+      <span class="filter-label">Metric</span>
+      <div class="chip-group">
+        <button class="chip active" id="metricAvg" onclick="setMetric('avg',this)">Average</button>
+        <button class="chip" id="metricMin" onclick="setMetric('min',this)">Minimum</button>
+        <button class="chip" id="metricMax" onclick="setMetric('max',this)">Maximum</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-title">Overview Metrics</div>
+      <div class="sec-sub" id="kpi-context">Showing all countries · Average values</div>
+    </div>
+    <div class="grid-4" id="kpiGrid"></div>
+  </div>
+
+  <!-- WQI + CCME -->
+  <div class="section" style="padding-top:0">
+    <div class="grid-2">
+      <div class="chart-card">
+        <div class="cc-head">
+          <div><div class="cc-title">WQI Category Breakdown</div><div class="cc-sub" id="wqi-sub">Classification of all water quality readings</div></div>
+          <span class="cc-badge" id="wqi-badge">All Countries</span>
+        </div>
+        <div id="wqiBars"></div>
+        <div class="legend-h">
+          <div class="leg-item"><div class="leg-dot" style="background:#00c875"></div>Excellent</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#0ea5e9"></div>Good</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#f59e0b"></div>Fair</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#f97316"></div>Marginal</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#ef4444"></div>Poor</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="cc-head">
+          <div><div class="cc-title" id="pollChartTitle">Pollutant Concentration</div><div class="cc-sub" id="pollChartSub">Average values across selected countries</div></div>
+        </div>
+        <div class="chart-wrap" style="height:220px">
+          <canvas id="pollChart" role="img" aria-label="Pollutant bar chart">Pollutant chart</canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CCME + WATERBODY -->
+  <div class="section" style="padding-top:0">
+    <div class="grid-3">
+      <div class="chart-card" style="grid-column:span 2">
+        <div class="cc-head">
+          <div><div class="cc-title">CCME Score Comparison</div><div class="cc-sub">Higher = better water quality (0–100 scale)</div></div>
+        </div>
+        <div class="chart-wrap" style="height:200px">
+          <canvas id="ccmeChart" role="img" aria-label="CCME scores bar chart">CCME chart</canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="cc-head">
+          <div><div class="cc-title">Waterbody Types</div><div class="cc-sub" id="wb-sub">Distribution by type</div></div>
+        </div>
+        <div class="chart-wrap" style="height:200px">
+          <canvas id="wbChart" role="img" aria-label="Waterbody types chart">Waterbody chart</canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALL POLLUTANTS RADAR -->
+  <div class="section" style="padding-top:0">
+    <div class="chart-card full">
+      <div class="cc-head">
+        <div><div class="cc-title">All Pollutants — Normalised Comparison</div><div class="cc-sub" id="radar-sub">Relative pollution levels across all parameters (normalised 0–100)</div></div>
+      </div>
+      <div class="chart-wrap" style="height:320px">
+        <canvas id="radarChart" role="img" aria-label="Radar chart of all pollutants">Radar chart</canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== ANALYSIS PAGE ===================== -->
+<div class="page" id="page-analysis">
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-title">Deep Pollutant Analysis</div>
+      <div class="sec-sub">Select a parameter to view detailed breakdown, safety status, and country-by-country comparison</div>
+    </div>
+  </div>
+  <div class="filter-bar" style="top:60px">
+    <div class="filter-group">
+      <span class="filter-label">Country</span>
+      <div class="chip-group" id="analysisCountryChips">
+        <button class="chip active" onclick="toggleAnalysisCountry('all',this)">All</button>
+        <button class="chip china" onclick="toggleAnalysisCountry('china',this)">🇨🇳 China</button>
+        <button class="chip canada" onclick="toggleAnalysisCountry('canada',this)">🇨🇦 Canada</button>
+        <button class="chip ireland" onclick="toggleAnalysisCountry('ireland',this)">🇮🇪 Ireland</button>
+      </div>
+    </div>
+  </div>
+  <div class="analysis-grid">
+    <div class="analysis-sidebar" id="analysisSidebar"></div>
+    <div class="analysis-main" id="analysisMain"></div>
+  </div>
+</div>
+
+<!-- ===================== SAFETY THRESHOLDS PAGE ===================== -->
+<div class="page" id="page-safety">
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-title">Safety Thresholds & Classifications</div>
+      <div class="sec-sub">WHO & CCME-based safe limits for each pollutant, with country data classification</div>
+    </div>
+    <div class="safety-hero">
+      <div class="safety-hero-title">What do the categories mean?</div>
+      <div class="safety-hero-sub">Water quality is classified into 5 tiers based on the CCME Water Quality Index (WQI). Each pollutant has defined safe and unsafe thresholds. Below you can see exactly where each country's average falls within these thresholds — and whether it's safe for drinking, aquatic life, and irrigation.</div>
+      <div class="legend-h" style="margin-top:16px">
+        <div class="leg-item"><div class="leg-dot" style="background:#00c875;border-radius:50%"></div><strong style="color:#00c875">Excellent</strong> — WQI 95–100</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#0ea5e9;border-radius:50%"></div><strong style="color:#0ea5e9">Good</strong> — WQI 80–94</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#f59e0b;border-radius:50%"></div><strong style="color:#f59e0b">Fair</strong> — WQI 65–79</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#f97316;border-radius:50%"></div><strong style="color:#f97316">Marginal</strong> — WQI 45–64</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#ef4444;border-radius:50%"></div><strong style="color:#ef4444">Poor</strong> — WQI 0–44</div>
+      </div>
+    </div>
+    <div class="param-analysis-grid" id="safetyGrid"></div>
+  </div>
+</div>
+
+<!-- ===================== COMPARE PAGE ===================== -->
+<div class="page" id="page-compare">
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-title">Country Comparison</div>
+      <div class="sec-sub">Side-by-side analysis of water quality metrics across China, Canada, and Ireland</div>
+    </div>
+    <div class="compare-wrap" style="padding:0">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="setCompareTab('overview',this)">Overview</button>
+        <button class="tab-btn" onclick="setCompareTab('pollutants',this)">Pollutants</button>
+        <button class="tab-btn" onclick="setCompareTab('wqi',this)">WQI Detail</button>
+      </div>
+      <div id="compareContent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PREDICTIONS PAGE ===================== -->
+<div class="page" id="page-predictions">
+  <div class="hero" style="padding-bottom:32px">
+    <div class="hero-tag">🔮 AI-Powered Forecast</div>
+    <h1 class="hero-title">Water Quality <em>Predictions</em></h1>
+    <p class="hero-desc">Linear regression analysis on historical data projects future water quality trends for China, Canada, and Ireland through 2030. Predictions are based on observed dataset trends.</p>
+    <div class="hero-stats">
+      <div><div class="hero-stat-val">2025–2030</div><div class="hero-stat-label">Forecast Horizon</div></div>
+      <div><div class="hero-stat-val">3</div><div class="hero-stat-label">Countries Analysed</div></div>
+      <div><div class="hero-stat-val">6</div><div class="hero-stat-label">Parameters Forecast</div></div>
+      <div><div class="hero-stat-val">Linear</div><div class="hero-stat-label">Regression Model</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-title">Predicted CCME Scores — Overall Water Quality</div>
+      <div class="sec-sub">Based on historical trend analysis. CCME scale: 0 (worst) to 100 (best)</div>
+    </div>
+
+    <div class="pred-table-wrap" style="margin-bottom:28px">
+      <table class="pred-table">
+        <thead>
+          <tr>
+            <th>Country</th>
+            <th>Current Score</th>
+            <th>Predicted 2025</th>
+            <th>Predicted 2027</th>
+            <th>Predicted 2030</th>
+            <th>Trend</th>
+            <th>Outlook</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="pred-country"><span class="pred-flag">&#127464;&#127475;</span> China</div></td>
+            <td><span class="pred-val" style="color:var(--excellent)">96.5</span></td>
+            <td><span class="pred-val">96.85</span></td>
+            <td><span class="pred-val">96.89</span></td>
+            <td><span class="pred-val">96.95</span></td>
+            <td><span class="pred-trend stable">&#8599; +0.02/yr</span></td>
+            <td><span class="badge excellent">Stable Excellent</span></td>
+          </tr>
+          <tr>
+            <td><div class="pred-country"><span class="pred-flag">&#127464;&#127462;</span> Canada</div></td>
+            <td><span class="pred-val" style="color:var(--good)">90.2</span></td>
+            <td><span class="pred-val">92.79</span></td>
+            <td><span class="pred-val">92.87</span></td>
+            <td><span class="pred-val">92.98</span></td>
+            <td><span class="pred-trend stable">&#8599; +0.04/yr</span></td>
+            <td><span class="badge good">Gradually Improving</span></td>
+          </tr>
+          <tr>
+            <td><div class="pred-country"><span class="pred-flag">&#127470;&#127466;</span> Ireland</div></td>
+            <td><span class="pred-val" style="color:var(--excellent)">98.1</span></td>
+            <td><span class="pred-val">97.95</span></td>
+            <td><span class="pred-val">97.91</span></td>
+            <td><span class="pred-val">97.87</span></td>
+            <td><span class="pred-trend up">&#8600; -0.02/yr</span></td>
+            <td><span class="badge excellent">Excellent (Slight Dip)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="chart-card full" style="margin-bottom:28px">
+      <div class="cc-head">
+        <div><div class="cc-title">CCME Score Forecast — 2025 to 2030</div><div class="cc-sub">Projected water quality index scores for all three nations</div></div>
+        <span class="cc-badge">Linear Regression</span>
+      </div>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="predCCMEChart" role="img" aria-label="Predicted CCME scores chart">Prediction chart</canvas>
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin-top:8px">
+      <div class="sec-title">Pollutant-Level Predictions — 2030 Forecast</div>
+      <div class="sec-sub">Predicted average concentrations by 2030 based on historical trends per country</div>
+    </div>
+
+    <div class="pred-table-wrap" style="margin-bottom:28px">
+      <table class="pred-table">
+        <thead>
+          <tr>
+            <th>Parameter</th>
+            <th>Unit</th>
+            <th>&#127464;&#127475; China 2030</th>
+            <th>&#127464;&#127462; Canada 2030</th>
+            <th>&#127470;&#127466; Ireland 2030</th>
+            <th>Safe Limit</th>
+            <th>Most Concerning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Ammonia</strong></td>
+            <td>mg/L</td>
+            <td><span class="badge excellent">0.054</span></td>
+            <td><span class="badge good">0.475</span></td>
+            <td><span class="badge excellent">0.080</span></td>
+            <td style="color:var(--txt3)">0.5</td>
+            <td><span style="color:var(--good);font-size:12px">&#127464;&#127462; Canada (near limit)</span></td>
+          </tr>
+          <tr>
+            <td><strong>BOD</strong></td>
+            <td>mg/L</td>
+            <td><span class="badge excellent">0.893</span></td>
+            <td><span class="badge fair">5.40</span></td>
+            <td><span class="badge excellent">1.434</span></td>
+            <td style="color:var(--txt3)">2.0</td>
+            <td><span style="color:var(--fair);font-size:12px">&#127464;&#127462; Canada (↑ rising)</span></td>
+          </tr>
+          <tr>
+            <td><strong>Dissolved Oxygen</strong></td>
+            <td>mg/L</td>
+            <td><span class="badge excellent">8.34</span></td>
+            <td><span class="badge excellent">9.75</span></td>
+            <td><span class="badge excellent">7.79</span></td>
+            <td style="color:var(--txt3)">&gt;6.5</td>
+            <td><span style="color:var(--good);font-size:12px">All countries safe</span></td>
+          </tr>
+          <tr>
+            <td><strong>Orthophosphate</strong></td>
+            <td>mg/L</td>
+            <td><span class="badge excellent">0.014</span></td>
+            <td><span class="badge marginal">0.327</span></td>
+            <td><span class="badge fair">0.207</span></td>
+            <td style="color:var(--txt3)">0.1</td>
+            <td><span style="color:var(--marginal);font-size:12px">&#127464;&#127462; Canada (↑ concern)</span></td>
+          </tr>
+          <tr>
+            <td><strong>Nitrogen</strong></td>
+            <td>mg/L</td>
+            <td><span class="badge excellent">0.035</span></td>
+            <td><span class="badge excellent">0.277</span></td>
+            <td><span class="badge good">1.648</span></td>
+            <td style="color:var(--txt3)">1.5</td>
+            <td><span style="color:var(--good);font-size:12px">&#127470;&#127466; Ireland (monitor)</span></td>
+          </tr>
+          <tr>
+            <td><strong>Nitrate</strong></td>
+            <td>mg/L</td>
+            <td><span class="badge excellent">0.222</span></td>
+            <td><span class="badge fair">10.57</span></td>
+            <td><span class="badge excellent">1.373</span></td>
+            <td style="color:var(--txt3)">5.0</td>
+            <td><span style="color:var(--fair);font-size:12px">&#127464;&#127462; Canada (↑ rising)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sec-head">
+      <div class="sec-title">Country-Level Summary Predictions</div>
+      <div class="sec-sub">Detailed outlook for each nation based on dataset trends</div>
+    </div>
+    <div class="grid-3" style="margin-bottom:24px">
+      <div class="kpi-card k-china" style="padding:24px">
+        <div style="font-size:28px;margin-bottom:6px">&#127464;&#127475;</div>
+        <div style="font-family:'Fraunces',serif;font-size:18px;font-style:italic;color:var(--txt);margin-bottom:4px">China</div>
+        <div style="font-size:12px;color:var(--txt3);margin-bottom:16px">Dataset: 2001–2017 · Bay waterbody</div>
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Predicted CCME 2030</div>
+          <div style="font-size:36px;font-weight:700;color:var(--excellent)">96.95</div>
+          <span class="badge excellent">Excellent</span>
+        </div>
+        <div style="font-size:12px;color:var(--txt2);line-height:1.9">
+          <div>Ammonia: <strong>0.054 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Improving</span></div>
+          <div>BOD: <strong>0.893 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Excellent</span></div>
+          <div>DO: <strong>8.34 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Good</span></div>
+          <div>Phosphate: <strong>0.014 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Excellent</span></div>
+          <div>Nitrogen: <strong>0.035 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Stable</span></div>
+          <div>Nitrate: <strong>0.222 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Stable</span></div>
+        </div>
+        <div style="margin-top:14px;padding:10px;background:rgba(5,150,105,.08);border-radius:8px;border:1px solid rgba(5,150,105,.2);font-size:11px;color:var(--excellent);line-height:1.6">
+          China shows a consistently stable, excellent water quality trajectory. All pollutants remain well within safe thresholds through 2030.
+        </div>
+      </div>
+
+      <div class="kpi-card k-canada" style="padding:24px">
+        <div style="font-size:28px;margin-bottom:6px">&#127464;&#127462;</div>
+        <div style="font-family:'Fraunces',serif;font-size:18px;font-style:italic;color:var(--txt);margin-bottom:4px">Canada</div>
+        <div style="font-size:12px;color:var(--txt3);margin-bottom:16px">Dataset: 1968–2021 · Rivers, Lakes, Coastal</div>
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Predicted CCME 2030</div>
+          <div style="font-size:36px;font-weight:700;color:var(--good)">92.98</div>
+          <span class="badge good">Good</span>
+        </div>
+        <div style="font-size:12px;color:var(--txt2);line-height:1.9">
+          <div>Ammonia: <strong>0.475 mg/L</strong> <span style="color:var(--good);font-size:11px">Improving</span></div>
+          <div>BOD: <strong>5.40 mg/L</strong> <span style="color:var(--fair);font-size:11px">Watch (rising)</span></div>
+          <div>DO: <strong>9.75 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Excellent</span></div>
+          <div>Phosphate: <strong>0.327 mg/L</strong> <span style="color:var(--fair);font-size:11px">Concern (rising)</span></div>
+          <div>Nitrogen: <strong>0.277 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Improving</span></div>
+          <div>Nitrate: <strong>10.57 mg/L</strong> <span style="color:var(--fair);font-size:11px">Monitor (rising)</span></div>
+        </div>
+        <div style="margin-top:14px;padding:10px;background:rgba(217,119,6,.08);border-radius:8px;border:1px solid rgba(217,119,6,.2);font-size:11px;color:var(--fair);line-height:1.6">
+          Canada's BOD, phosphate, and nitrate show upward trends. While overall CCME remains Good, these pollutants need monitoring by 2030.
+        </div>
+      </div>
+
+      <div class="kpi-card k-ireland" style="padding:24px">
+        <div style="font-size:28px;margin-bottom:6px">&#127470;&#127466;</div>
+        <div style="font-family:'Fraunces',serif;font-size:18px;font-style:italic;color:var(--txt);margin-bottom:4px">Ireland</div>
+        <div style="font-size:12px;color:var(--txt3);margin-bottom:16px">Dataset: 1940–2023 · Rivers, Lakes, Coastal</div>
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Predicted CCME 2030</div>
+          <div style="font-size:36px;font-weight:700;color:var(--excellent)">97.87</div>
+          <span class="badge excellent">Excellent</span>
+        </div>
+        <div style="font-size:12px;color:var(--txt2);line-height:1.9">
+          <div>Ammonia: <strong>0.080 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Stable</span></div>
+          <div>BOD: <strong>1.434 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Improving</span></div>
+          <div>DO: <strong>7.79 mg/L</strong> <span style="color:var(--good);font-size:11px">Still Good</span></div>
+          <div>Phosphate: <strong>0.207 mg/L</strong> <span style="color:var(--fair);font-size:11px">Slight rise</span></div>
+          <div>Nitrogen: <strong>1.648 mg/L</strong> <span style="color:var(--good);font-size:11px">Improving</span></div>
+          <div>Nitrate: <strong>1.373 mg/L</strong> <span style="color:var(--excellent);font-size:11px">Excellent</span></div>
+        </div>
+        <div style="margin-top:14px;padding:10px;background:rgba(5,150,105,.08);border-radius:8px;border:1px solid rgba(5,150,105,.2);font-size:11px;color:var(--excellent);line-height:1.6">
+          Ireland maintains excellent water quality through 2030. Dissolved oxygen shows a minor declining trend but remains well within safe ranges.
+        </div>
+      </div>
+    </div>
+
+    <div style="background:rgba(8,145,178,0.05);border:1px solid var(--border);border-radius:12px;padding:18px 22px;font-size:12px;color:var(--txt2);line-height:1.8">
+      <strong style="color:var(--teal)">Methodology:</strong> Predictions are generated using <strong>linear regression</strong> applied to yearly average values from each country's dataset. For each pollutant and overall CCME score, a slope is calculated from historical data and extrapolated to 2025–2030. This assumes continuation of observed historical trends without major policy changes or environmental disruptions.
+      <span style="display:block;margin-top:6px;color:var(--txt3)">Datasets span: China (2001–2017), Canada (1968–2021), Ireland (1940–2023). Real-world outcomes may vary based on climate change, policy interventions, and land-use shifts.</span>
+    </div>
+  </div>
+</div>
+
+<div class="custom-tooltip" id="tooltip"></div>
+
+<script>
+// ===================== DATA =====================
+const DATA = {
+  china:  { label:'China',  flag:'🇨🇳', color:'#ef4444', colorLight:'rgba(239,68,68,.2)',
+    ammonia:   {avg:0.101, min:0.005, max:10.0},
+    bod:       {avg:0.911, min:0.100, max:21.0},
+    do:        {avg:8.314, min:0.000, max:16.1},
+    phosphate: {avg:0.018, min:0.002, max:1.10},
+    nitrogen:  {avg:0.033, min:0.002, max:1.10},
+    nitrate:   {avg:0.136, min:0.002, max:5.90},
+    ccme: 96.5,
+    wqi:{Excellent:25116,Good:20424,Fair:336,Marginal:121,Poor:0},
+    total:45997, waterbody:{Bay:45997}
+  },
+  canada: { label:'Canada', flag:'🇨🇦', color:'#0ea5e9', colorLight:'rgba(14,165,233,.2)',
+    ammonia:   {avg:0.847, min:0.000, max:63.8},
+    bod:       {avg:3.186, min:0.000, max:231.1},
+    do:        {avg:9.897, min:0.058, max:16.93},
+    phosphate: {avg:0.426, min:0.000, max:35.3},
+    nitrogen:  {avg:0.679, min:0.000, max:41.8},
+    nitrate:   {avg:10.20, min:0.000, max:150.0},
+    ccme: 90.2,
+    wqi:{Excellent:1401,Good:2061,Fair:234,Marginal:190,Poor:63},
+    total:3949, waterbody:{River:3288,Lake:602,Transitional:57,Coastal:2}
+  },
+  ireland:{ label:'Ireland',flag:'🇮🇪', color:'#00c875', colorLight:'rgba(0,200,117,.2)',
+    ammonia:   {avg:0.081, min:0.000, max:134.5},
+    bod:       {avg:1.529, min:0.000, max:220.0},
+    do:        {avg:8.512, min:0.100, max:20.0},
+    phosphate: {avg:0.222, min:0.000, max:100.0},
+    nitrogen:  {avg:1.782, min:0.000, max:46.0},
+    nitrate:   {avg:1.511, min:0.000, max:112.5},
+    ccme: 98.1,
+    wqi:{Excellent:197972,Good:33073,Fair:1629,Marginal:922,Poor:1423},
+    total:235019, waterbody:{River:203519,Lake:24465,Transitional:4218,Coastal:2817}
+  }
+};
+
+// Safety thresholds (WHO/CCME guidelines)
+const THRESHOLDS = {
+  ammonia:   { unit:'mg/L', name:'Ammonia',
+    excellent:{max:0.1},  good:{max:0.5},  fair:{max:1.0},  marginal:{max:2.0},  poor:{min:2.0},
+    desc:'Ammonia is toxic to aquatic life at elevated levels. WHO drinking water guideline: 1.5 mg/L. Aquatic life threshold: 0.02 mg/L.',
+    safeLimit:0.5, dangerLimit:2.0 },
+  bod:       { unit:'mg/L', name:'Biochemical Oxygen Demand',
+    excellent:{max:2},    good:{max:4},     fair:{max:6},     marginal:{max:9},    poor:{min:9},
+    desc:'BOD measures organic pollution. Clean water: <2 mg/L. Moderate pollution: 2–8 mg/L. Heavy pollution: >8 mg/L.',
+    safeLimit:2, dangerLimit:9 },
+  do:        { unit:'mg/L', name:'Dissolved Oxygen',
+    excellent:{min:8},    good:{min:6.5},   fair:{min:5.0},   marginal:{min:3.5},  poor:{max:3.5},
+    desc:'Dissolved oxygen supports aquatic life. >8 mg/L: Excellent. 6–8: Good. 4–6: Fair. <4: Stress on aquatic life.',
+    safeLimit:6.5, dangerLimit:4.0, inverted:true },
+  phosphate: { unit:'mg/L', name:'Orthophosphate',
+    excellent:{max:0.05}, good:{max:0.1},   fair:{max:0.2},   marginal:{max:0.5},  poor:{min:0.5},
+    desc:'Orthophosphate causes eutrophication. Natural levels: 0.01–0.05 mg/L. Levels >0.1 mg/L may trigger algal blooms.',
+    safeLimit:0.1, dangerLimit:0.5 },
+  nitrogen:  { unit:'mg/L', name:'Total Nitrogen',
+    excellent:{max:0.5},  good:{max:1.5},   fair:{max:3.0},   marginal:{max:6.0},  poor:{min:6.0},
+    desc:'Excess nitrogen drives eutrophication and is linked to blue-baby syndrome (>10 mg/L nitrate). EU limit: 11.3 mg/L.',
+    safeLimit:1.5, dangerLimit:6.0 },
+  nitrate:   { unit:'mg/L', name:'Nitrate',
+    excellent:{max:1},    good:{max:5},     fair:{max:10},    marginal:{max:25},   poor:{min:25},
+    desc:'WHO drinking water limit: 50 mg/L (EU: 50 mg/L). High nitrate causes methemoglobinemia. Agricultural runoff key driver.',
+    safeLimit:5, dangerLimit:25 }
+};
+
+const POLL_NAMES = {ammonia:'Ammonia',bod:'BOD',do:'Dissolved Oxygen',phosphate:'Orthophosphate',nitrogen:'Nitrogen',nitrate:'Nitrate'};
+const POLL_KEYS = Object.keys(POLL_NAMES);
+
+// ===================== STATE =====================
+let state = {
+  country: 'all',
+  pollutant: 'ammonia',
+  metric: 'avg',
+  analysisCountry: 'all',
+  analysisPollutant: 'ammonia',
+  compareTab: 'overview'
+};
+
+let charts = {};
+
+// ===================== HELPERS =====================
+function getActiveCountries(c) {
+  c = c || state.country;
+  return c === 'all' ? ['china','canada','ireland'] : [c];
+}
+
+function classify(val, pollKey) {
+  const t = THRESHOLDS[pollKey];
+  if (!t) return {label:'Unknown',cls:'good'};
+  if (t.inverted) { // DO — higher is better
+    if (val >= t.excellent.min) return {label:'Excellent',cls:'excellent'};
+    if (val >= t.good.min)      return {label:'Good',     cls:'good'};
+    if (val >= t.fair.min)      return {label:'Fair',     cls:'fair'};
+    if (val >= t.marginal.min)  return {label:'Marginal', cls:'marginal'};
+    return {label:'Poor',cls:'poor'};
+  }
+  if (val <= t.excellent.max) return {label:'Excellent',cls:'excellent'};
+  if (val <= t.good.max)      return {label:'Good',     cls:'good'};
+  if (val <= t.fair.max)      return {label:'Fair',     cls:'fair'};
+  if (val <= t.marginal.max)  return {label:'Marginal', cls:'marginal'};
+  return {label:'Poor',cls:'poor'};
+}
+
+function classifyWQI(score) {
+  if (score >= 95) return {label:'Excellent',cls:'excellent'};
+  if (score >= 80) return {label:'Good',     cls:'good'};
+  if (score >= 65) return {label:'Fair',     cls:'fair'};
+  if (score >= 45) return {label:'Marginal', cls:'marginal'};
+  return {label:'Poor',cls:'poor'};
+}
+
+function clsColor(cls) {
+  return {excellent:'#00c875',good:'#0ea5e9',fair:'#f59e0b',marginal:'#f97316',poor:'#ef4444'}[cls] || '#9dc4ac';
+}
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+// ===================== HERO STATS =====================
+function updateHeroStats() {
+  const countries = getActiveCountries();
+  let totalExcellent=0,totalPoor=0,totalAll=0,totalCCME=0;
+  countries.forEach(c=>{
+    const d=DATA[c];
+    totalExcellent += d.wqi.Excellent||0;
+    totalPoor += d.wqi.Poor||0;
+    totalAll += d.total;
+    totalCCME += d.ccme;
+  });
+  document.getElementById('hs-total').textContent = totalAll.toLocaleString();
+  document.getElementById('hs-excellent').textContent = totalExcellent.toLocaleString();
+  document.getElementById('hs-poor').textContent = totalPoor.toLocaleString();
+  document.getElementById('hs-avg').textContent = (totalCCME/countries.length).toFixed(1);
+}
+
+// ===================== KPI CARDS =====================
+function renderKPI() {
+  const countries = getActiveCountries();
+  const pk = state.pollutant;
+  const m = state.metric;
+  const grid = document.getElementById('kpiGrid');
+  document.getElementById('kpi-context').textContent = `Showing ${state.country === 'all' ? 'all countries' : DATA[state.country].label} · ${m.charAt(0).toUpperCase()+m.slice(1)} values · ${POLL_NAMES[pk]}`;
+
+  grid.innerHTML = '';
+  countries.forEach(c => {
+    const d = DATA[c];
+    const val = d[pk][m];
+    const cls = classify(val, pk);
+    const wqiCls = classifyWQI(d.ccme);
+    const card = document.createElement('div');
+    card.className = 'kpi-card k-'+c;
+    card.innerHTML = `
+      <div class="kpi-icon">${d.flag}</div>
+      <div class="kpi-val" style="color:${clsColor(cls.cls)}">${val.toFixed(3)}</div>
+      <div class="kpi-label">${POLL_NAMES[pk]} (${m})</div>
+      <div class="kpi-sub">${THRESHOLDS[pk].unit} · ${d.label}</div>
+      <span class="badge ${cls.cls}" style="margin-top:8px;display:inline-flex">${cls.label}</span>
+      <div style="margin-top:8px;font-size:11px;color:var(--txt3)">CCME: <strong style="color:${clsColor(wqiCls.cls)}">${d.ccme}</strong> (${wqiCls.label})</div>`;
+    grid.appendChild(card);
+  });
+
+  // Add summary card if multiple countries
+  if (countries.length > 1) {
+    const vals = countries.map(c=>DATA[c][pk][m]);
+    const avg = vals.reduce((a,b)=>a+b)/vals.length;
+    const best = countries.reduce((a,b)=>DATA[a][pk][m]<DATA[b][pk][m]?a:b);
+    const worst = countries.reduce((a,b)=>DATA[a][pk][m]>DATA[b][pk][m]?a:b);
+    const clsAvg = classify(avg,pk);
+    const sumCard = document.createElement('div');
+    sumCard.className = 'kpi-card k-all';
+    sumCard.innerHTML = `
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-val">${avg.toFixed(3)}</div>
+      <div class="kpi-label">Global Average</div>
+      <div class="kpi-sub">${POLL_NAMES[pk]} across all</div>
+      <span class="badge ${clsAvg.cls}" style="margin-top:8px;display:inline-flex">${clsAvg.label}</span>
+      <div style="margin-top:8px;font-size:11px;color:var(--txt3)">Best: <strong style="color:${DATA[best].color}">${DATA[best].flag}</strong> · Worst: <strong style="color:${DATA[worst].color}">${DATA[worst].flag}</strong></div>`;
+    grid.appendChild(sumCard);
+  }
+}
+
+// ===================== WQI BARS =====================
+function renderWQIBars() {
+  const countries = getActiveCountries();
+  const cats = ['Excellent','Good','Fair','Marginal','Poor'];
+  const colors = ['#00c875','#0ea5e9','#f59e0b','#f97316','#ef4444'];
+  const container = document.getElementById('wqiBars');
+  container.innerHTML = '';
+  document.getElementById('wqi-badge').textContent = state.country === 'all' ? 'All Countries' : DATA[state.country].label;
+
+  countries.forEach(c => {
+    const d = DATA[c];
+    const total = Object.values(d.wqi).reduce((a,b)=>a+b,0);
+    const row = document.createElement('div');
+    row.className = 'wqi-row';
+    const pcts = cats.map(cat=>(d.wqi[cat]||0)/total*100);
+    row.innerHTML = `<div class="wqi-label">${d.flag} ${d.label}</div>
+      <div class="wqi-track">${cats.map((cat,i)=>{
+        const p = pcts[i];
+        if(p<0.3) return '';
+        return `<div class="wqi-seg" style="width:${p.toFixed(1)}%;background:${colors[i]}" title="${cat}: ${p.toFixed(1)}%">${p>7?p.toFixed(0)+'%':''}</div>`;
+      }).join('')}</div>
+      <div class="wqi-pct">${((d.wqi.Excellent||0)/total*100).toFixed(0)}%✓</div>`;
+    container.appendChild(row);
+  });
+}
+
+// ===================== POLLUTANT CHART =====================
+function renderPollChart() {
+  const countries = getActiveCountries();
+  const pk = state.pollutant;
+  const m = state.metric;
+  destroyChart('pollChart');
+  const labels = countries.map(c=>DATA[c].flag+' '+DATA[c].label);
+  const vals = countries.map(c=>DATA[c][pk][m]);
+  const colors = countries.map(c=>DATA[c].color);
+  const bgColors = countries.map(c=>DATA[c].colorLight);
+  const safeVal = THRESHOLDS[pk].safeLimit;
+  const dangerVal = THRESHOLDS[pk].dangerLimit;
+  document.getElementById('pollChartTitle').textContent = `${POLL_NAMES[pk]} — ${m.charAt(0).toUpperCase()+m.slice(1)} (${THRESHOLDS[pk].unit})`;
+  document.getElementById('pollChartSub').textContent = `Safe limit: ${safeVal} ${THRESHOLDS[pk].unit} · Danger limit: ${dangerVal} ${THRESHOLDS[pk].unit}`;
+  const ctx = document.getElementById('pollChart');
+  charts['pollChart'] = new Chart(ctx, {
+    type:'bar',
+    data:{labels, datasets:[{
+      label:POLL_NAMES[pk],data:vals,
+      backgroundColor:bgColors,borderColor:colors,borderWidth:2,borderRadius:8,borderSkipped:false
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:v=>` ${v.raw.toFixed(4)} ${THRESHOLDS[pk].unit} — ${classify(v.raw,pk).label}`},
+          backgroundColor:'#0d2b1a',borderColor:'#1a4a2a',borderWidth:1,titleColor:'#e8f5ee',bodyColor:'#9dc4ac'}
+      },
+      scales:{
+        y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#547a62',font:{size:10}},
+          annotation:{annotations:[
+            {type:'line',yMin:safeVal,yMax:safeVal,borderColor:'rgba(0,200,117,.4)',borderWidth:1,borderDash:[4,4]},
+            {type:'line',yMin:dangerVal,yMax:dangerVal,borderColor:'rgba(239,68,68,.4)',borderWidth:1,borderDash:[4,4]}
+          ]}},
+        x:{grid:{display:false},ticks:{color:'#9dc4ac',font:{size:12}}}
+      }
+    }
+  });
+}
+
+// ===================== CCME CHART =====================
+function renderCCMEChart() {
+  const countries = getActiveCountries();
+  destroyChart('ccmeChart');
+  charts['ccmeChart'] = new Chart(document.getElementById('ccmeChart'), {
+    type:'bar',
+    data:{
+      labels:countries.map(c=>DATA[c].flag+' '+DATA[c].label),
+      datasets:[{
+        data:countries.map(c=>DATA[c].ccme),
+        backgroundColor:countries.map(c=>DATA[c].colorLight),
+        borderColor:countries.map(c=>DATA[c].color),
+        borderWidth:2,borderRadius:8,borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:v=>{
+          const cls=classifyWQI(v.raw);
+          return ` CCME: ${v.raw} — ${cls.label}`;
+        }},backgroundColor:'#0d2b1a',borderColor:'#1a4a2a',borderWidth:1,titleColor:'#e8f5ee',bodyColor:'#9dc4ac'}},
+      scales:{
+        y:{min:80,max:100,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#547a62',font:{size:10}}},
+        x:{grid:{display:false},ticks:{color:'#9dc4ac',font:{size:12}}}
+      }
+    }
+  });
+}
+
+// ===================== WATERBODY CHART =====================
+function renderWBChart() {
+  destroyChart('wbChart');
+  const countries = getActiveCountries();
+  let wb = {};
+  countries.forEach(c=>{
+    Object.entries(DATA[c].waterbody).forEach(([k,v])=>{ wb[k]=(wb[k]||0)+v; });
+  });
+  document.getElementById('wb-sub').textContent = state.country==='all'?'All countries combined':DATA[state.country].label;
+  const keys=Object.keys(wb), vals=Object.values(wb);
+  const palette=['#00c875','#0ea5e9','#f59e0b','#f97316','#ef4444'];
+  charts['wbChart'] = new Chart(document.getElementById('wbChart'),{
+    type:'doughnut',
+    data:{labels:keys,datasets:[{data:vals,backgroundColor:palette.slice(0,keys.length),borderColor:'#0d2b1a',borderWidth:3}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{color:'#9dc4ac',font:{size:10},boxWidth:10,padding:8}},
+        tooltip:{backgroundColor:'#0d2b1a',borderColor:'#1a4a2a',borderWidth:1,titleColor:'#e8f5ee',bodyColor:'#9dc4ac',callbacks:{label:v=>` ${v.label}: ${v.raw.toLocaleString()}`}}}}
+  });
+}
+
+// ===================== RADAR CHART =====================
+function renderRadarChart() {
+  destroyChart('radarChart');
+  const countries = getActiveCountries();
+  // Normalise each pollutant 0-100 relative to max across all countries
+  const maxes = {};
+  POLL_KEYS.forEach(pk=>{
+    maxes[pk] = Math.max(...['china','canada','ireland'].map(c=>DATA[c][pk].avg));
+  });
+  const datasets = countries.map(c=>({
+    label:DATA[c].flag+' '+DATA[c].label,
+    data:POLL_KEYS.map(pk=>maxes[pk]>0?(DATA[c][pk].avg/maxes[pk]*100):0),
+    backgroundColor:DATA[c].colorLight,
+    borderColor:DATA[c].color,
+    borderWidth:2,pointBackgroundColor:DATA[c].color,pointRadius:4
+  }));
+  document.getElementById('radar-sub').textContent = countries.length>1?'Relative pollution levels — all parameters normalised to 0–100':'Single country view — normalised vs global max';
+  charts['radarChart'] = new Chart(document.getElementById('radarChart'),{
+    type:'radar',
+    data:{labels:Object.values(POLL_NAMES),datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#9dc4ac',font:{size:11}}},
+        tooltip:{backgroundColor:'#0d2b1a',borderColor:'#1a4a2a',borderWidth:1,titleColor:'#e8f5ee',bodyColor:'#9dc4ac'}},
+      scales:{r:{grid:{color:'rgba(255,255,255,.07)'},pointLabels:{color:'#9dc4ac',font:{size:11}},ticks:{display:false},angleLines:{color:'rgba(255,255,255,.07)'}}}}
+  });
+}
+
+// ===================== DASHBOARD UPDATE =====================
+function updateAll() {
+  state.pollutant = document.getElementById('mainPollutant').value;
+  updateHeroStats();
+  renderKPI();
+  renderWQIBars();
+  renderPollChart();
+  renderCCMEChart();
+  renderWBChart();
+  renderRadarChart();
+}
+
+function toggleCountry(c, btn) {
+  state.country = c;
+  document.querySelectorAll('#countryChips .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  updateAll();
+}
+
+function setMetric(m, btn) {
+  state.metric = m;
+  document.querySelectorAll('#page-dashboard .chip-group:last-of-type .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  updateAll();
+}
+
+// ===================== ANALYSIS PAGE =====================
+let analysisCountry = 'all';
+
+function toggleAnalysisCountry(c, btn) {
+  analysisCountry = c;
+  document.querySelectorAll('#analysisCountryChips .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAnalysisSidebar();
+  renderAnalysisMain(state.analysisPollutant);
+}
+
+function renderAnalysisSidebar() {
+  const sidebar = document.getElementById('analysisSidebar');
+  sidebar.innerHTML = '';
+  const countries = analysisCountry==='all'?['china','canada','ireland']:[analysisCountry];
+  POLL_KEYS.forEach(pk=>{
+    const card = document.createElement('div');
+    card.className = 'param-card'+(state.analysisPollutant===pk?' active':'');
+    card.onclick = ()=>{ state.analysisPollutant=pk; renderAnalysisSidebar(); renderAnalysisMain(pk); };
+    const maxVal = Math.max(...countries.map(c=>DATA[c][pk].avg));
+    const bars = countries.map(c=>{
+      const pct = maxVal>0?(DATA[c][pk].avg/maxVal*100):0;
+      return `<div class="pc-mini-bar" style="background:${DATA[c].color};height:${Math.max(3,pct*0.24)}px"></div>`;
+    }).join('');
+    const avgCls = classify(countries.reduce((s,c)=>s+DATA[c][pk].avg,0)/countries.length, pk);
+    card.innerHTML = `<div class="pc-name">${POLL_NAMES[pk]} <span class="badge ${avgCls.cls}" style="font-size:9px;padding:1px 6px;margin-left:4px">${avgCls.label}</span></div>
+      <div class="pc-unit">${THRESHOLDS[pk].unit}</div>
+      <div class="pc-mini-bars">${bars}</div>`;
+    sidebar.appendChild(card);
+  });
+}
+
+function renderAnalysisMain(pk) {
+  const main = document.getElementById('analysisMain');
+  const countries = analysisCountry==='all'?['china','canada','ireland']:[analysisCountry];
+  const t = THRESHOLDS[pk];
+
+  // Gauge items
+  const gauges = countries.map(c=>{
+    const d = DATA[c];
+    const val = d[pk].avg;
+    const cls = classify(val, pk);
+    const pct = t.inverted ? Math.min(100,val/(t.excellent.min||10)*100) : Math.min(100,(1-(val/Math.max(t.dangerLimit*1.5,val)))*100);
+    const pctBar = t.inverted ? Math.min(100,val/20*100) : Math.min(100,val/t.dangerLimit*100);
+    return `<div class="gauge-item">
+      <div class="gauge-country">${d.flag} ${d.label}</div>
+      <div class="gauge-val" style="color:${clsColor(cls.cls)}">${val.toFixed(3)}</div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:${Math.min(100,pctBar).toFixed(0)}%;background:${clsColor(cls.cls)}"></div></div>
+      <div class="gauge-status" style="color:${clsColor(cls.cls)}">${cls.label}</div>
+      <div class="gauge-safe">Safe limit: ${t.safeLimit} ${t.unit}</div>
+      <div style="font-size:10px;color:var(--txt3);margin-top:4px">Min: ${d[pk].min.toFixed(3)} · Max: ${d[pk].max.toFixed(3)}</div>
+    </div>`;
+  }).join('');
+
+  // Threshold scale with needles
+  const threshLabels = t.inverted
+    ? [{val:t.marginal.min||3.5,label:'Marginal'},{val:t.fair.min||5,label:'Fair'},{val:t.good.min||6.5,label:'Good'},{val:t.excellent.min||8,label:'Excellent'}]
+    : [{val:t.excellent.max,label:'Excellent'},{val:t.good.max,label:'Good'},{val:t.fair.max,label:'Fair'},{val:t.marginal.max,label:'Marginal'}];
+
+  const scaleMax = t.inverted ? (t.excellent.min||8)*1.5 : t.dangerLimit*1.5;
+  const needles = countries.map(c=>{
+    const val = DATA[c][pk].avg;
+    const pct = Math.min(100, t.inverted ? (val/scaleMax*100) : (val/scaleMax*100));
+    return `<div class="thresh-needle" style="left:${pct.toFixed(1)}%" title="${DATA[c].label}: ${val.toFixed(3)}"></div>`;
+  });
+
+  // Insights
+  const insights = generateInsights(pk, countries);
+
+  main.innerHTML = `
+    <div class="analysis-hero-card">
+      <div class="ahc-title">${t.name} Analysis</div>
+      <div class="ahc-sub">${t.desc}</div>
+      <div class="gauge-row">${gauges}</div>
+      <div class="thresh-visual">
+        <div class="thresh-label">Position on safety scale (${t.unit})</div>
+        <div style="position:relative">
+          <div class="thresh-scale"></div>
+          ${needles.join('')}
+        </div>
+        <div class="thresh-markers">
+          ${threshLabels.map(l=>{
+            const pct = Math.min(98,Math.max(2,t.inverted?(l.val/scaleMax*100):(l.val/scaleMax*100)));
+            return `<div class="thresh-marker" style="left:${pct.toFixed(1)}%"><div class="tm-line"></div><div class="tm-label">${l.val}</div></div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="cc-head"><div><div class="cc-title">Min / Avg / Max — ${t.name}</div><div class="cc-sub">Comparison across selected countries</div></div></div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="analysisBarChart" role="img" aria-label="Analysis bar chart for ${t.name}">Analysis chart</canvas>
+      </div>
+    </div>
+
+    <div id="insightCards" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${insights}</div>`;
+
+  // Render analysis bar chart
+  destroyChart('analysisBarChart');
+  const labels = countries.map(c=>DATA[c].flag+' '+DATA[c].label);
+  charts['analysisBarChart'] = new Chart(document.getElementById('analysisBarChart'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Minimum',data:countries.map(c=>DATA[c][pk].min),backgroundColor:'rgba(0,200,117,.25)',borderColor:'#00c875',borderWidth:2,borderRadius:6,borderSkipped:false},
+      {label:'Average',data:countries.map(c=>DATA[c][pk].avg),backgroundColor:countries.map(c=>DATA[c].colorLight),borderColor:countries.map(c=>DATA[c].color),borderWidth:2,borderRadius:6,borderSkipped:false},
+      {label:'Maximum',data:countries.map(c=>DATA[c][pk].max),backgroundColor:'rgba(239,68,68,.15)',borderColor:'#ef4444',borderWidth:2,borderRadius:6,borderSkipped:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#9dc4ac',font:{size:11}}},
+        tooltip:{backgroundColor:'#0d2b1a',borderColor:'#1a4a2a',borderWidth:1,titleColor:'#e8f5ee',bodyColor:'#9dc4ac'}},
+      scales:{y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#547a62',font:{size:10}}},x:{grid:{display:false},ticks:{color:'#9dc4ac',font:{size:11}}}}}
+  });
+}
+
+function generateInsights(pk, countries) {
+  const t = THRESHOLDS[pk];
+  let html = '';
+  const avgAll = countries.reduce((s,c)=>s+DATA[c][pk].avg,0)/countries.length;
+  const clsAll = classify(avgAll, pk);
+
+  // Overall status
+  const type = clsAll.cls==='excellent'||clsAll.cls==='good'?'ic-good':clsAll.cls==='fair'?'ic-warn':'ic-bad';
+  html += `<div class="insight-card ${type}">
+    <div class="ic-head"><span class="ic-icon">${clsAll.cls==='excellent'?'✅':clsAll.cls==='good'?'🟢':clsAll.cls==='fair'?'⚠️':'🔴'}</span>
+    <span class="ic-title">Overall: ${clsAll.label}</span></div>
+    <div class="ic-text">Average ${t.name} across selected countries is ${avgAll.toFixed(3)} ${t.unit}. Safe limit is ${t.safeLimit} ${t.unit}.</div>
+    <div class="ic-tags">${countries.map(c=>`<span class="ic-tag">${DATA[c].flag} ${DATA[c][pk].avg.toFixed(3)}</span>`).join('')}</div>
+  </div>`;
+
+  // Best/worst country
+  if (countries.length > 1) {
+    const best = countries.reduce((a,b)=> {
+      const aBetter = t.inverted ? DATA[a][pk].avg > DATA[b][pk].avg : DATA[a][pk].avg < DATA[b][pk].avg;
+      return aBetter ? a : b;
+    });
+    const worst = countries.find(c=>c!==best);
+    html += `<div class="insight-card ic-info">
+      <div class="ic-head"><span class="ic-icon">🏆</span><span class="ic-title">Best: ${DATA[best].flag} ${DATA[best].label}</span></div>
+      <div class="ic-text">${DATA[best].label} has the ${t.inverted?'highest':'lowest'} ${t.name} (${DATA[best][pk].avg.toFixed(3)} ${t.unit}), which is classified as <strong>${classify(DATA[best][pk].avg,pk).label}</strong>.${worst?' '+DATA[worst].label+' shows higher concern at '+DATA[worst][pk].avg.toFixed(3)+' '+t.unit+'.':''}</div>
+    </div>`;
+  }
+
+  // Safe limit check
+  countries.forEach(c=>{
+    const val = DATA[c][pk].avg;
+    const exceeds = t.inverted ? val < t.safeLimit : val > t.safeLimit;
+    if (exceeds) {
+      html += `<div class="insight-card ic-warn">
+        <div class="ic-head"><span class="ic-icon">⚠️</span><span class="ic-title">${DATA[c].flag} ${DATA[c].label} — Above Safe Limit</span></div>
+        <div class="ic-text">Average ${t.name} in ${DATA[c].label} (${val.toFixed(3)} ${t.unit}) exceeds the recommended safe limit of ${t.safeLimit} ${t.unit}. Monitoring and treatment may be required.</div>
+      </div>`;
+    }
+  });
+
+  // Max value warning
+  countries.forEach(c=>{
+    const maxVal = DATA[c][pk].max;
+    const clsMax = classify(maxVal, pk);
+    if (clsMax.cls==='poor' || clsMax.cls==='marginal') {
+      html += `<div class="insight-card ic-bad">
+        <div class="ic-head"><span class="ic-icon">🔴</span><span class="ic-title">${DATA[c].flag} Peak Readings: ${clsMax.label}</span></div>
+        <div class="ic-text">Maximum recorded ${t.name} in ${DATA[c].label} reached ${maxVal.toFixed(3)} ${t.unit}, classified as <strong>${clsMax.label}</strong>. This suggests occasional pollution spikes requiring investigation.</div>
+      </div>`;
+    }
+  });
+
+  return html || `<div class="insight-card ic-good">
+    <div class="ic-head"><span class="ic-icon">✅</span><span class="ic-title">All values within safe limits</span></div>
+    <div class="ic-text">All selected countries show ${t.name} levels within acceptable safety thresholds.</div>
+  </div>`;
+}
+
+// ===================== SAFETY PAGE =====================
+function renderSafetyPage() {
+  const grid = document.getElementById('safetyGrid');
+  grid.innerHTML = '';
+  POLL_KEYS.forEach(pk=>{
+    const t = THRESHOLDS[pk];
+    const card = document.createElement('div');
+    card.className = 'pag-card';
+
+    const ranges = t.inverted
+      ? [{cls:'excellent',color:'#00c875',label:'Excellent',range:`≥ ${t.excellent.min}`},
+         {cls:'good',color:'#0ea5e9',label:'Good',range:`${t.good.min}–${t.excellent.min}`},
+         {cls:'fair',color:'#f59e0b',label:'Fair',range:`${t.fair.min}–${t.good.min}`},
+         {cls:'marginal',color:'#f97316',label:'Marginal',range:`${t.marginal.min}–${t.fair.min}`},
+         {cls:'poor',color:'#ef4444',label:'Poor',range:`< ${t.marginal.min}`}]
+      : [{cls:'excellent',color:'#00c875',label:'Excellent',range:`0–${t.excellent.max}`},
+         {cls:'good',color:'#0ea5e9',label:'Good',range:`${t.excellent.max}–${t.good.max}`},
+         {cls:'fair',color:'#f59e0b',label:'Fair',range:`${t.good.max}–${t.fair.max}`},
+         {cls:'marginal',color:'#f97316',label:'Marginal',range:`${t.fair.max}–${t.marginal.max}`},
+         {cls:'poor',color:'#ef4444',label:'Poor',range:`> ${t.marginal.max}`}];
+
+    const countryVals = ['china','canada','ireland'].map(c=>{
+      const val = DATA[c][pk].avg;
+      const cls = classify(val, pk);
+      return `<div class="cv-item">
+        <div class="cv-flag">${DATA[c].flag}</div>
+        <div class="cv-avg" style="color:${clsColor(cls.cls)}">${val.toFixed(3)}</div>
+        <div style="font-size:9px;color:var(--txt3)">${t.unit}</div>
+        <div class="cv-status-text" style="color:${clsColor(cls.cls)}">${cls.label}</div>
+      </div>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="pag-name">${t.name}</div>
+      <div class="pag-unit">${t.unit} · Safe: ≤${t.safeLimit} · Danger: >${t.dangerLimit}</div>
+      <div class="pag-thresh">
+        <div class="pag-thresh-title">Classification Thresholds</div>
+        ${ranges.map(r=>`<div class="thresh-row t-${r.cls}">
+          <span class="tr-label" style="color:${r.color}">${r.label}</span>
+          <span class="tr-range" style="color:var(--txt2)">${r.range} ${t.unit}</span>
+        </div>`).join('')}
+      </div>
+      <div style="font-size:11px;color:var(--txt3);margin-bottom:10px;line-height:1.6">${t.desc}</div>
+      <div class="pag-thresh-title">Country Average Values</div>
+      <div class="country-vals">${countryVals}</div>`;
+    grid.appendChild(card);
+  });
+}
+
+// ===================== COMPARE PAGE =====================
+function setCompareTab(tab, btn) {
+  state.compareTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCompare();
+}
+
+function renderCompare() {
+  const content = document.getElementById('compareContent');
+  if (state.compareTab === 'overview') {
+    content.innerHTML = `
+      <div class="grid-3" style="margin-bottom:16px">
+        ${['china','canada','ireland'].map(c=>{
+          const d=DATA[c];
+          const wqiCls=classifyWQI(d.ccme);
+          const pollStatus = POLL_KEYS.map(pk=>classify(d[pk].avg,pk).cls);
+          const goodCount = pollStatus.filter(s=>s==='excellent'||s==='good').length;
+          return `<div class="kpi-card k-${c}">
+            <div class="kpi-icon">${d.flag}</div>
+            <div class="kpi-val">${d.ccme}</div>
+            <div class="kpi-label">CCME Score</div>
+            <span class="badge ${wqiCls.cls}" style="margin-top:8px;display:inline-flex">${wqiCls.label}</span>
+            <div style="margin-top:10px;font-size:12px;color:var(--txt2)">${d.total.toLocaleString()} observations</div>
+            <div style="font-size:12px;color:var(--txt3);margin-top:4px">${goodCount}/6 pollutants in safe range</div>
+            <div style="margin-top:10px">
+              ${POLL_KEYS.map(pk=>{const cls=classify(d[pk].avg,pk);return `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${clsColor(cls.cls)};margin:2px" title="${POLL_NAMES[pk]}: ${cls.label}"></span>`;}).join('')}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="chart-card full">
+        <div class="cc-head"><div><div class="cc-title">All Pollutants — Country Comparison</div><div class="cc-sub">Average concentrations across all parameters</div></div></div>
+        <div class="chart-wrap" style="height:280px"><canvas id="compareAllChart" role="img" aria-label="All pollutants comparison">Compare chart</canvas></div>
+      </div>`;
+    setTimeout(()=>{
+      destroyChart('compareAllChart');
+      charts['compareAllChart'] = new Chart(document.getElementById('compareAllChart'),{
+        type:'bar',
+        data:{
+          labels:Object.values(POLL_NAMES),
+          datasets:['china','canada','ireland'].map(c=>({
+            label:DATA[c].flag+' '+DATA[c].label,
+            data:POLL_KEYS.map(pk=>{
+              const maxV=Math.max(...['china','canada','ireland'].map(cc=>DATA[cc][pk].avg));
+              return maxV>0?(DATA[c][pk].avg/maxV*100):0;
+            }),
+            backgroundColor:DATA[c].colorLight,borderColor:DATA[c].color,borderWidth:2,borderRadius:6,borderSkipped:false
+          }))
+        },
+        options:{responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{labels:{color:'#9dc4ac',font:{size:11}}},
+            tooltip:{backgroundColor:'#0d2b1a',borderColor:'#1a4a2a',borderWidth:1,titleColor:'#e8f5ee',bodyColor:'#9dc4ac',
+              callbacks:{label:v=>` ${DATA[['china','canada','ireland'][v.datasetIndex]][POLL_KEYS[v.dataIndex]].avg.toFixed(4)} ${THRESHOLDS[POLL_KEYS[v.dataIndex]].unit}`}}},
+          scales:{y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#547a62',font:{size:10}},title:{display:true,text:'Normalised (0–100)',color:'#547a62'}},
+            x:{grid:{display:false},ticks:{color:'#9dc4ac',font:{size:11}}}}}
+      });
+    },50);
+  } else if (state.compareTab === 'pollutants') {
+    content.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px" id="pollCompareCards"></div>`;
+    const cards = document.getElementById('pollCompareCards');
+    POLL_KEYS.forEach(pk=>{
+      const t=THRESHOLDS[pk];
+      const card=document.createElement('div');
+      card.className='chart-card';
+      const best=(['china','canada','ireland']).reduce((a,b)=>{
+        return t.inverted?(DATA[a][pk].avg>DATA[b][pk].avg?a:b):(DATA[a][pk].avg<DATA[b][pk].avg?a:b);
+      });
+      card.innerHTML=`<div class="cc-title">${t.name}</div>
+        <div class="cc-sub" style="margin-bottom:12px">${t.unit} · Safe: ${t.safeLimit}</div>
+        ${['china','canada','ireland'].map(c=>{
+          const val=DATA[c][pk].avg;
+          const cls=classify(val,pk);
+          const max=Math.max(...['china','canada','ireland'].map(cc=>DATA[cc][pk].avg));
+          const pct=max>0?(val/max*100):0;
+          return `<div style="margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+              <span style="color:var(--txt2)">${DATA[c].flag} ${DATA[c].label}</span>
+              <span style="color:${clsColor(cls.cls)};font-weight:600">${val.toFixed(3)} — ${cls.label}</span>
+            </div>
+            <div style="height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden">
+              <div style="height:100%;width:${pct.toFixed(0)}%;background:${DATA[c].color};border-radius:4px;transition:width .5s"></div>
+            </div>
+          </div>`;
+        }).join('')}
+        <div style="font-size:10px;color:var(--txt3);margin-top:6px">Best: ${DATA[best].flag} ${DATA[best].label}</div>`;
+      cards.appendChild(card);
+    });
+  } else {
+    content.innerHTML = `
+      <div class="chart-card full" style="margin-bottom:14px">
+        <div class="cc-head"><div><div class="cc-title">WQI Score — Head to Head</div><div class="cc-sub">CCME Water Quality Index scores</div></div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="wqiCompareChart" role="img" aria-label="WQI comparison chart">WQI chart</canvas></div>
+      </div>
+      <div class="grid-3">
+        ${['china','canada','ireland'].map(c=>{
+          const d=DATA[c];
+          const total=Object.values(d.wqi).reduce((a,b)=>a+b,0);
+          return `<div class="chart-card">
+            <div class="cc-title">${d.flag} ${d.label} WQI</div>
+            <div class="cc-sub" style="margin-bottom:12px">CCME: ${d.ccme} · ${d.total.toLocaleString()} records</div>
+            ${['Excellent','Good','Fair','Marginal','Poor'].map(cat=>{
+              const col={Excellent:'#00c875',Good:'#0ea5e9',Fair:'#f59e0b',Marginal:'#f97316',Poor:'#ef4444'}[cat];
+              const pct=((d.wqi[cat]||0)/total*100);
+              return `<div style="margin-bottom:6px">
+                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+                  <span style="color:${col};font-weight:600">${cat}</span>
+                  <span style="color:var(--txt3)">${(d.wqi[cat]||0).toLocaleString()} (${pct.toFixed(1)}%)</span>
+                </div>
+                <div style="height:6px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden">
+                  <div style="height:100%;width:${pct.toFixed(1)}%;background:${col};border-radius:3px"></div>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>`;
+        }).join('')}
+      </div>`;
+    setTimeout(()=>{
+      destroyChart('wqiCompareChart');
+      charts['wqiCompareChart'] = new Chart(document.getElementById('wqiCompareChart'),{
+        type:'bar',
+        data:{
+          labels:['China 🇨🇳','Canada 🇨🇦','Ireland 🇮🇪'],
+          datasets:[{
+            data:[DATA.china.ccme,DATA.canada.ccme,DATA.ireland.ccme],
+            backgroundColor:[DATA.china.colorLight,DATA.canada.colorLight,DATA.ireland.colorLight],
+            borderColor:[DATA.china.color,DATA.canada.color,DATA.ireland.color],
+            borderWidth:2,borderRadius:10,borderSkipped:false
+          }]
+        },
+        options:{responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{display:false},
+            tooltip:{backgroundColor:'#0d2b1a',borderColor:'#1a4a2a',borderWidth:1,titleColor:'#e8f5ee',bodyColor:'#9dc4ac',
+              callbacks:{label:v=>{const cls=classifyWQI(v.raw);return ` CCME: ${v.raw} — ${cls.label}`;}}}}          ,
+          scales:{y:{min:85,max:100,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#547a62',font:{size:10}}},x:{grid:{display:false},ticks:{color:'#9dc4ac',font:{size:12}}}}}
+      });
+    },50);
+  }
+}
+
+// ===================== PAGE NAVIGATION =====================
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if (id==='analysis') { renderAnalysisSidebar(); renderAnalysisMain(state.analysisPollutant); }
+  if (id==='safety') renderSafetyPage();
+  if (id==='compare') renderCompare();
+}
+
+// ===================== INIT =====================
+updateAll();
+</script>
+</body>
+</html>

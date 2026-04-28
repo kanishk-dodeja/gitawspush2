@@ -1,0 +1,22 @@
+version: 0.2
+
+phases:
+  install:
+    commands:
+      - echo "No installation needed for static site"
+  pre_build:
+    commands:
+      - echo "Validating project structure..."
+      - ls -R
+  build:
+    commands:
+      - echo "Preparing for deployment..."
+  post_build:
+    commands:
+      - echo "Deploying to S3..."
+      - aws s3 sync . s3://$BUCKET_NAME --exclude ".git/*" --exclude "terraform/*" --exclude ".github/*"
+      - echo "Invalidating CloudFront cache..."
+      - aws cloudfront create-invalidation --distribution-id $DISTRIBUTION_ID --paths "/*"
+artifacts:
+  files:
+    - '**/*'
